@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>人类恐惧档案馆</title>
+    <link rel="icon" type="image/svg+xml" href="icon/logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <!-- 引入 CloudBase SDK 并初始化 -->
+    <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.7.1/cloudbase.full.js"></script>
+    <script>
+    // 初始化 CloudBase 实例
+    const app = cloudbase.init({
+        env: 'fear-archive-d7g7nqama32c59fb4' // 替换为你的真实环境ID
+    })
+    
+    // 获取数据库实例
+    const db = app.database()
+    
+    // 匿名登录，让你可以在不注册账号的情况下使用数据库
+    const auth = app.auth()
+    auth.anonymousAuthProvider().signIn()
+    </script>
+</head>
+<body>
+    <!-- 音量控制 -->
+    <button class="btn-sound-toggle" onclick="SoundManager.toggleMute()" title="开关音乐">&#x1F50A;</button>
+    <!-- 暗夜背景 -->
+    <div class="night-sky">
+        <canvas id="star-canvas"></canvas>
+        <canvas id="smoke-canvas"></canvas>
+    </div>
+    
+    <!-- 动画遮罩 -->
+    <div id="animation-overlay" class="animation-overlay">
+        <div class="animation-container">
+            <!-- 恐惧提交动画 -->
+            <div id="fear-particles-container" class="fear-particles"></div>
+            <div id="cure-ray-container" class="cure-ray" style="display: none;"></div>
+            <div id="cure-glow-container" class="cure-glow" style="display: none;"></div>
+            <!-- 药方/故事提交动画 -->
+            <div id="converging-container" class="cure-converging" style="display: none;"></div>
+            <!-- 最终显示的文案 -->
+            <div id="animation-message" class="animation-message" style="opacity: 0;">
+                <p class="message-text"></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 启动过渡动画 -->
+    <div id="intro-transition">
+        <p id="intro-loading">人类恐惧档案馆正在加载...</p>
+        <p id="intro-text"></p>
+        <p id="intro-skip">轻触跳转</p>
+    </div>
+    
+    <!-- 穿梭动画 Canvas -->
+    <canvas id="warp-canvas" class="warp-canvas"></canvas>
+    
+    <!-- 迷雾散去效果 -->
+    <div id="fog-overlay" class="fog-overlay">
+        <div class="fog-pattern"></div>
+    </div>
+
+    <!-- 中央光点 - 贯穿所有阶段的唯一光点 -->
+    <div id="central-light" class="shrinking"></div>
+
+    <div id="app">
+        <!-- View 0: 欢迎页 -->
+        <div id="view-0" class="view view-entry active">
+            <h1 class="entry-title">人类恐惧档案馆</h1>
+            <p class="entry-subtitle">你并非孤岛</p>
+            <button class="btn-entry" onclick="testButton();">进入暗夜</button>
+            <button class="btn-about" onclick="showAbout();">关于</button>
+            <div id="about-modal" class="about-modal">
+                <div class="about-modal-content">
+                    <button class="about-close" onclick="closeAbout();">✕</button>
+                    <h3 class="about-title">关于</h3>
+                    <div class="about-info">
+                        <p><span class="about-label">作者</span><span class="about-value">蒲苇叶子</span></p>
+                        <p><span class="about-label"></span><span class="about-value">PuWeiPride</span></p>
+                        <p><span class="about-label">作品信息</span><span class="about-value">人类恐惧档案馆</span></p>
+                        <p><span class="about-label">背景音乐</span><span class="about-value">delosound-space-ambient-cinematic-442834</span></p>
+                        <p><span class="about-label">音效</span><span class="about-value">pixabay</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- View 1: 暗夜长卷 -->
+        <div id="view-1" class="view view-scroll">
+            <div id="scroll-container" class="scroll-container">
+                <div id="scroll-content"></div>
+            </div>
+            <button class="btn-add-fear" title="添加我的恐惧">+</button>
+        </div>
+        
+        <!-- View 2: 恐惧内境 -->
+        <div id="view-2" class="view view-detail">
+            <div class="detail-back">
+                <span class="back-dot"></span>
+                <span class="back-text">暗夜</span>
+            </div>
+            <div class="detail-hero">
+                <img class="detail-image" alt="" />
+                <div class="detail-hero-overlay"></div>
+                <div class="detail-hero-content">
+                    <span class="detail-emoji"></span>
+                    <h2 class="detail-title"></h2>
+                    <span class="detail-category"></span>
+                </div>
+            </div>
+            <div class="detail-card">
+                <div class="detail-card-content">
+                    <p class="detail-positive"></p>
+                    <div class="detail-fact">
+                        <span class="detail-fact-text"></span>
+                        <span class="detail-fact-source"></span>
+                    </div>
+                    <button class="btn-generate">生成我的情绪处方</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- View 3: 情绪处方 -->
+        <div id="view-3" class="view view-prescription">
+            <div class="prescription-bg"></div>
+            <div class="prescription-card" id="prescription-card">
+                <div class="prescription-header">人类恐惧档案馆 · 情绪处方</div>
+                <div class="prescription-content">
+                    <span class="prescription-emoji"></span>
+                    <h3 class="prescription-title"></h3>
+                    <p class="prescription-text"></p>
+                </div>
+                <div class="prescription-footer">
+                    <span class="prescription-id"></span>
+                    <span class="prescription-qr">扫码查看更多</span>
+                </div>
+            </div>
+            <div class="prescription-buttons">
+                <button class="btn-save">保存我的处方</button>
+                <button class="btn-stories">查看他人的超越故事</button>
+            </div>
+        </div>
+        
+        <!-- View 4: 共享超越 -->
+        <div id="view-4" class="view view-stories">
+            <div class="stories-panel">
+                <div class="stories-header">
+                    <button class="btn-back-stories">回到暗夜</button>
+                    <div class="stories-drag"></div>
+                    <h3 class="stories-title">人们是如何超越这份恐惧的</h3>
+                </div>
+                <div class="stories-list" id="stories-list"></div>
+                <div class="stories-counter">已有<span id="stories-count">0</span>人将恐惧留在此处</div>
+                <!-- 分享入口按钮 -->
+                <button class="btn-open-share">分享你的超越故事</button>
+                <!-- 隐藏的分享表单 -->
+                <div class="stories-share" id="stories-share-form" style="display: none;">
+                    <div class="share-form-header">
+                        <button class="btn-close-share">✕</button>
+                    </div>
+                    <p class="share-hint">你的故事，或许正是某个人需要的解药</p>
+                    <textarea class="share-input" placeholder="写下你的超越故事..."></textarea>
+                    <label class="share-cure-label">
+                        <input type="checkbox" class="share-cure-checkbox">
+                        <span>分享一条超越恐惧的药方</span>
+                    </label>
+                    <textarea class="share-cure-input" placeholder="写下你的药方..."></textarea>
+                    <button class="btn-share">匿名分享</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- View 5: 添加恐惧 -->
+        <div id="view-5" class="view view-add-fear">
+            <div class="add-fear-header">
+                <button class="btn-close-add">&times;</button>
+                <h3 class="add-fear-title">添加你的恐惧</h3>
+            </div>
+            <div class="add-fear-form">
+                <div class="form-group">
+                    <label>恐惧名称（中文）</label>
+                    <input type="text" class="form-input" id="add-fear-name-zh" placeholder="例如：蜘蛛">
+                </div>
+                <div class="form-group">
+                    <label>恐惧名称（英文）</label>
+                    <input type="text" class="form-input" id="add-fear-name-en" placeholder="例如：Arachnophobia">
+                </div>
+                <div class="form-group">
+                    <label>选择图标</label>
+                    <div class="emoji-selector" id="emoji-selector">
+                        🕷️ 🐍 🪳 🐝 🦈 🐀 🐕 🦇 🏙️ ⛈️ ✈️ 🎤 📦 🌑 💀 💔 🧍 🌊 💉 🩸 📱 🤢 🦷 🤡 🕳️ 👴 ⚡ 👥 🦠 📞 🎗️ 🪞 💧 🏫 👀 🔪 🧟 🕯️ 🎭 🧩 🌀 👁️ 🩻 🫧 🪤 ⛓️ 🔥 🫀 🧠 👻 🎪 🪦 🩹 🌫️ 🫥 🕸️ 🎠 🧨 🕹️ 🪬 🫠 🔮
+                    </div>
+                    <input type="hidden" id="add-fear-emoji">
+                </div>
+                <div class="form-group">
+                    <label>选择类别</label>
+                    <select class="form-input" id="add-fear-category">
+                        <option value="animal">动物</option>
+                        <option value="natural">自然</option>
+                        <option value="situational">情境</option>
+                        <option value="social">社交</option>
+                        <option value="medical">医疗</option>
+                        <option value="abstract">抽象</option>
+                    </select>
+                </div>
+                <button class="btn-submit-fear">提交恐惧</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/data.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() { new CosmicSmoke(); });
+    </script>
+    <script>
+        function testButton() {
+            SoundManager.startAmbient();
+            SoundManager.cameraShutter();
+            SoundManager.clickendSound();
+
+            var title = document.querySelector('.entry-title');
+            var subtitle = document.querySelector('.entry-subtitle');
+            var btn = document.querySelector('.btn-entry');
+            var aboutBtn = document.querySelector('.btn-about');
+            var light = document.getElementById('central-light');
+
+            if (title) title.classList.add('fade-out');
+            if (subtitle) subtitle.classList.add('fade-out');
+            if (btn) btn.classList.add('fade-out');
+            if (aboutBtn) aboutBtn.classList.add('fade-out');
+
+            if (window.introManager) {
+                window.introManager.startFishConvergence();
+            } else if (typeof switchView === 'function') {
+                switchView('scroll');
+                setTimeout(function() {
+                    if (window.nightManager) {
+                        window.nightManager.activate();
+                    }
+                }, 300);
+            }
+        }
+
+        function showAbout() {
+            var modal = document.getElementById('about-modal');
+            if (modal) modal.classList.add('active');
+        }
+
+        function closeAbout() {
+            var modal = document.getElementById('about-modal');
+            if (modal) modal.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
