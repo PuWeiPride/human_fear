@@ -1500,7 +1500,7 @@ class NightScrollManager {
     setupEventListeners() {
         if (!this.container) return;
         
-        this.container.addEventListener('touchmove', (e) => this.handlePointerMove(e), { passive: false });
+        this.container.addEventListener('touchmove', (e) => this.handlePointerMove(e), { passive: true });
         this.container.addEventListener('touchstart', (e) => this.handlePointerDown(e));
         this.container.addEventListener('touchend', (e) => this.handlePointerUp(e));
         
@@ -1536,7 +1536,6 @@ class NightScrollManager {
     }
     
     handlePointerMove(e) {
-        if (e.touches) e.preventDefault();
         
         const point = e.touches ? e.touches[0] : e;
         const relCoords = this.getRelativeCoords(point.clientX, point.clientY);
